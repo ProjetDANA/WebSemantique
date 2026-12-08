@@ -1,0 +1,4 @@
+# TODO : faire des inférences entre les données qu'on veut lier
+# par exemple dbo:country owl:equivalentProperty ex:region
+# choisir les groupes avec qui on lie, sur quelles données.
+# crée un grand dataset
