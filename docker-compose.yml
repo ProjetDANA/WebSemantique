@@ -1,45 +1,20 @@
 services:
-  fuseki-perms:
-    image: docker.io/stain/jena-fuseki:latest
-    container_name: fuseki-federe-perms
-    user: "0:0"
-    entrypoint: [ "/bin/sh", "-c" ]
-    command:
-      - |
-        mkdir -p /fuseki/databases
-        chown -R 100:101 /fuseki/databases
-    volumes:
-      - fuseki_data:/fuseki/databases
-    restart: "no"
-
   fuseki:
     image: docker.io/stain/jena-fuseki:latest
     container_name: fuseki-federe
     restart: always
-    depends_on:
-      fuseki-perms:
-        condition: service_completed_successfully
     ports:
       - "8310:3030"
+    command: [ "sh", "-c", "sh /init-fuseki.sh & exec /jena-fuseki/fuseki-server" ]
+    environment:
+      FUSEKI_URL: "http://localhost:3030"
+      OTHER_DIR: "/datas/other"
+      MARKER_FILE: "/fuseki/.imported"
     volumes:
+      - fuseki_base:/fuseki
       - ./shiro.ini:/fuseki/shiro.ini:ro
-      - fuseki_data:/fuseki/databases
-
-  fuseki-init:
-    image: docker.io/curlimages/curl:latest
-    container_name: fuseki-federe-init
-    depends_on:
-      - fuseki
-    volumes:
       - ./datas:/datas:ro
       - ./init-fuseki.sh:/init-fuseki.sh:ro
-      - fuseki_data:/fuseki-data
-    entrypoint: [ "/bin/sh", "/init-fuseki.sh" ]
-    environment:
-      FUSEKI_URL: "http://fuseki:3030"
-      OTHER_DIR: "/datas/other"
-      MARKER_FILE: "/fuseki-data/.imported"
-    restart: "no"
 
 volumes:
-  fuseki_data:
+  fuseki_base:

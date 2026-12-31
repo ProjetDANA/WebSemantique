@@ -6,7 +6,7 @@ PREFIX dbo:    <http://dbpedia.org/ontology/>
 PREFIX geo:    <http://www.w3.org/2003/01/geo/wgs84_pos#>
 PREFIX ex:     <http://example.org/disaster/>
 
-# commande : tarql-1.2/bin/tarql queries/tarql.sparql > datas/disasters.ttl
+# commande : tarql-1.2/bin/tarql queries/tarql.sparql > datas/grp2_disasters.ttl
 
 # identifier une catastrophe
 CONSTRUCT {

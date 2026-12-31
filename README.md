@@ -19,23 +19,50 @@ Chaque catastrophe est modélisée sous la forme d'une entité `dbo:Disaster` et
 
 ## Lancement facile
 
-Pour pouvoir exécuter des requêtes sur notre jeu de données, il suffit d'être sur le réseau universitaire et de se connecter à :
+Depuis le réseau universitaire, aucune installation n'est nécessaire : connectez-vous au [serveur GRP2](http://podman.ensinfo.sciences.univ-nantes.prive:8310/#/) (sous réserve que le serveur podman et le réseau de l'université soient disponibles).
 
-* [serveur GRP2](http://podman.ensinfo.sciences.univ-nantes.prive:8310/#/)
+## Installation en local
 
-Sous réserve que podman soit en ligne et que le réseau de l'Université ne soit pas indisponible ...
+### Prérequis
+* Podman ou Docker, avec Compose
+* Un accès à internet
+* Le port `8310` libre
+* Uniquement pour régénérer les données : Python 3 et Java (nécessaire à tarql)
 
-## Installation et lancement en local
-Si le réseau universitaire ne permet pas d'accéder au conteneur hébergé ci-dessus, voici les étapes d'installation en local (à condition d'avoir accès à internet) :
+### Lancement
 
-- Si vous avez Podman (ou Docker) sur votre machine alors vous pourrez lancer directement la commande suivante qui récupère l'image fuseki, y télécharge les datasets et crée les graphes nommés des différents groupes avec qui nous avons liés nos données.
+Les commandes ci-dessous utilisent Podman. Avec Docker, remplacez `podman` par `docker`.
 
 ```bash
-chmod +x init-fuseki.sh
-docker compose up -d
-# ou avec Podman :
+git clone git@github.com:ProjetDANA/WebSemantique.git
+cd WebSemantique
 podman compose up -d
 ```
 
-- Vous pourrez ensuite vous rendre à l'adresse : `http://127.0.0.1:8310`
-- Sélectionnez le graphe `/grp2` (le nôtre) puis testez les différentes requêtes du fichier queries/queries.sparql.
+Au premier démarrage, les fichiers de `datas/` sont importés dans Fuseki, avec un dataset par groupe (1, 2, 4, 7, 10, 13)
+
+### Requêtes
+
+Rendez-vous sur `http://127.0.0.1:8310`, sélectionnez `/grp2` puis `query`. Vous pouvez alors saisir les requêtes des fichiers suivants :
+
+* [requêtes simples](queries/queries.sparql)
+* [requêtes fédérées](queries/federated.sparql)
+
+### Nettoyage
+
+Pour supprimer les conteneurs, les volumes et les images après vos tests :
+
+```bash
+podman compose down -v --rmi all
+```
+
+## Régénérer les données
+
+Les données formatées sont déjà disponibles dans [datas/grp2_disasters.ttl](datas/grp2_disasters.ttl). Pour les régénérer à partir du [CSV](1900_2021_DISASTERS.csv) :
+
+```bash
+python format_dataset.py
+tarql-1.2/bin/tarql queries/tarql.sparql > datas/grp2_disasters.ttl
+```
+
+Si Fuseki a déjà été lancé, exécutez `podman compose down -v` puis `podman compose up -d` pour importer les nouvelles données.

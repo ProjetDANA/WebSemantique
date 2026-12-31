@@ -1,0 +1,98 @@
+# Requêtes fédérées
+
+# Compter les Events vs Catastrophes vs Accidents d'avions par années (grp1-2-13)
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX dbo: <http://dbpedia.org/ontology/>
+PREFIX schema: <http://schema.org/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+
+SELECT ?year
+       (SUM(?c2)  AS ?nb_disaster)
+       (SUM(?c13) AS ?nb_events_without_disasters)
+       (SUM(?c1)  AS ?nb_plane_crash)
+WHERE {
+  # Catastrophes (grp2)
+  {
+    SELECT ?year (COUNT(DISTINCT ?e2) AS ?c2) (0 AS ?c13) (0 AS ?c1) WHERE {
+      ?e2 a dbo:Disaster ;
+          dbo:year ?year .
+    }
+    GROUP BY ?year
+  }
+  UNION
+  # Evénements hors catastrophes (grp13)
+  {
+    SELECT ?year (0 AS ?c2) (COUNT(DISTINCT ?e13) AS ?c13) (0 AS ?c1) WHERE {
+      SERVICE <http://127.0.0.1:3030/grp13/sparql> {
+        SELECT ?year ?e13 WHERE {
+          ?e13 a schema:Event ;
+               schema:startDate ?date_13 .
+          OPTIONAL { ?e13 schema:additionalType ?type_13 . }
+          # supprimer les catastrophes, garder les autres events
+          FILTER(!BOUND(?type_13) || ?type_13 != "Disaster")
+          BIND(xsd:integer(SUBSTR(STR(?date_13), 1, 4)) AS ?year)
+        }
+      }
+    }
+    GROUP BY ?year
+  }
+  UNION
+  # Accidents d'avions (grp1)
+  {
+    SELECT ?year (0 AS ?c2) (0 AS ?c13) (COUNT(DISTINCT ?e1) AS ?c1) WHERE {
+      SERVICE <http://127.0.0.1:3030/grp1/sparql> {
+        SELECT ?year ?e1 WHERE {
+          ?e1 a schema:Event ;
+              dcterms:date ?date_1 .
+          BIND(xsd:integer(SUBSTR(STR(?date_1), 1, 4)) AS ?year)
+        }
+      }
+    }
+    GROUP BY ?year
+  }
+}
+GROUP BY ?year
+ORDER BY ?year
+
+# Nombre de catastrophes vs saisies de drogue vs manifestations
+# Récupère uniquement les lignes sans valeur à 0 car le groupe 4 filtre plein de pays
+
+PREFIX dbo:     <http://dbpedia.org/ontology/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX schema:  <http://schema.org/>
+
+SELECT ?country
+       (COUNT(DISTINCT ?e2) AS ?nb_disasters)
+       (COUNT(DISTINCT ?e4) AS ?nb_drug_seizures)
+       (COUNT(DISTINCT ?e7) AS ?nb_protests)
+WHERE {
+  # Catastrophes (grp2)
+  {
+    ?e2 a dbo:Disaster ;
+        dbo:country ?c2 .
+    BIND(STR(?c2) AS ?country)
+  }
+  UNION
+  # Saisies drogue (grp4)
+  {
+    SERVICE <http://127.0.0.1:3030/grp4/sparql> {
+      ?e4 a schema:Event ;
+          dbo:country ?c4 .
+      FILTER(STRSTARTS(STR(?c4), "http://dbpedia.org/resource/")) .
+    }
+    BIND(REPLACE(REPLACE(STR(?c4), "http://dbpedia.org/resource/", ""), "_", " ") AS ?country)
+  }
+  UNION
+  # Manifestations (grp7)
+  {
+    SERVICE <http://127.0.0.1:3030/grp7/sparql> {
+      ?e7 dbo:country ?c7 .
+    }
+    BIND(REPLACE(REPLACE(STR(?c7), "http://dbpedia.org/resource/", ""), "_", " ") AS ?country)
+  }
+}
+
+GROUP BY ?country
+HAVING (COUNT(DISTINCT ?e2) > 0 && COUNT(DISTINCT ?e4) > 0 && COUNT(DISTINCT ?e7) > 0)
+ORDER BY DESC(?nb_drug_seizures)
+LIMIT 30
