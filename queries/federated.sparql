@@ -56,7 +56,7 @@ ORDER BY ?year
 
 # Nombre de catastrophes vs saisies de drogue vs manifestations
 # Récupère uniquement les lignes sans valeur à 0 car le groupe 4 filtre plein de pays
-
+# Commence en 2011 car le groupe 4 a ses données depuis 2011
 PREFIX dbo:     <http://dbpedia.org/ontology/>
 PREFIX dcterms: <http://purl.org/dc/terms/>
 PREFIX schema:  <http://schema.org/>
